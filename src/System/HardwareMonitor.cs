@@ -26,7 +26,6 @@ namespace LiteMonitor.src.SystemServices
         private readonly SensorMap _sensorMap;
         private readonly NetworkManager _networkManager;
         private readonly DiskManager _diskManager;
-        private readonly FpsCounter _fpsCounter;
         private readonly DriverInstaller _driverInstaller;
         private readonly HardwareValueProvider _valueProvider;
 
@@ -94,7 +93,6 @@ namespace LiteMonitor.src.SystemServices
             _networkManager = new NetworkManager(_perfCounterManager);
             _diskManager = new DiskManager();
             _driverInstaller = new DriverInstaller(cfg, ReloadComputerSafe, ReleaseComputerForDriverInstall);
-            _fpsCounter = new FpsCounter(_driverInstaller); // <--- 新增
 
             // ★★★ [修改] 2. 将 Manager 注入给 ValueProvider ★★★
             _valueProvider = new HardwareValueProvider(
@@ -103,7 +101,6 @@ namespace LiteMonitor.src.SystemServices
                 _sensorMap, 
                 _networkManager, 
                 _diskManager, 
-                _fpsCounter, 
                 _perfCounterManager, 
                 _lock, 
                 _lastValidMap
@@ -251,7 +248,6 @@ namespace LiteMonitor.src.SystemServices
                 }
                 
                 // 任务错峰执行 (调用 SystemOptimizer)
-                SystemOptimizer.RunMaintenanceTasks(_secondsCounter);
                 
                 OnValuesUpdated?.Invoke();
             }
@@ -301,7 +297,6 @@ namespace LiteMonitor.src.SystemServices
 
             _valueProvider.Dispose();
             _perfCounterManager.Dispose(); // ★★★ [新增] 释放计数器资源 ★★★
-            _fpsCounter.Dispose(); // <--- 新增
             _networkManager.ClearCache();
             _diskManager.ClearCache(); // 漏掉的，补上
         }
@@ -347,8 +342,6 @@ namespace LiteMonitor.src.SystemServices
                         }
 
                         // 优化 T1：启动后大扫除
-                        GC.Collect(2, GCCollectionMode.Forced, true, true);
-                        SystemOptimizer.TrimWorkingSet();
                     });
                 }
                 catch (Exception ex)
@@ -511,8 +504,6 @@ namespace LiteMonitor.src.SystemServices
                 }
 
                 // 4. 优化 T1：重置后再次修剪内存
-                GC.Collect();
-                SystemOptimizer.TrimWorkingSet();
             }
             catch { }
         }

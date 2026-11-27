@@ -186,23 +186,6 @@ namespace LiteMonitor
                 await Task.Run(() => _mon.UpdateAll());
 
                 // ① 更新竖屏 items
-                foreach (var g in _groups)
-                    foreach (var it in g.Items)
-                    {
-                        // [新增] Dashboard 实时更新
-                        if (it.Key.StartsWith("DASH."))
-                        {
-                             string dashKey = it.Key.Substring(5);
-                             string val = InfoService.Instance.GetValue(dashKey);
-                             it.TextValue = val;
-                        }
-                        else
-                        {
-                            it.Value = _mon.Get(it.Key);
-                            it.TickSmooth(_cfg.AnimationSpeed);
-                        }
-                    }
-
                 // ② 更新横版 / 任务栏 (清理了冗余代码)
                 void UpdateCol(Column col)
                 {
@@ -228,11 +211,8 @@ namespace LiteMonitor
                 }
                 
                 foreach (var col in _hxColsHorizontal) UpdateCol(col);
-                foreach (var col in _hxColsTaskbar) UpdateCol(col);
 
-                HardwareHistoryLogger.RecordSnapshot(_cfg, key => _mon.Get(key));
  
-                CheckTemperatureAlert();
 
                 // 驱动 DashboardService 更新
                 InfoService.Instance.Update();
