@@ -10,7 +10,7 @@ namespace LiteMonitor
     public class Settings
     {
         // ====== 基础设置 ======
-        public string Skin { get; set; } = "DarkFlat_Classic";
+        public string Skin { get; set; } = "Dracula_Vampire";
         public bool TopMost { get; set; } = true;
         public bool AutoStart { get; set; } = false;
         public int RefreshMs { get; set; } = 1000;
@@ -18,12 +18,12 @@ namespace LiteMonitor
         public Point Position { get; set; } = new Point(-1, -1);
 
         // ====== 界面与行为 ======
-        public bool AutoCheckUpdate { get; set; } = true; // ★★★ [新增] 自动检查更新 ★★★
-        public bool HorizontalMode { get; set; } = false;
+        public bool AutoCheckUpdate { get; set; } = false; // ★★★ [新增] 自动检查更新 ★★★
+        public bool HorizontalMode { get; set; } = true;
         public double Opacity { get; set; } = 0.85;
-        public string Language { get; set; } = "";
+        public string Language { get; set; } = "zh";
         public bool ClickThrough { get; set; } = false;
-        public bool AutoHide { get; set; } = true;
+        public bool AutoHide { get; set; } = false;
         public bool ClampToScreen { get; set; } = true;
         public int PanelWidth { get; set; } = 240;
         public double UIScale { get; set; } = 1.0;
@@ -45,7 +45,7 @@ namespace LiteMonitor
         public string ScreenDevice { get; set; } = "";
 
         // ====== 任务栏 ======
-        public bool ShowTaskbar { get; set; } = true;
+        public bool ShowTaskbar { get; set; } = false;
         // ★★★ 新增：横条模式是否跟随任务栏布局？ ★★★
         public bool HorizontalFollowsTaskbar { get; set; } = false;
         public bool HideMainForm { get; set; } = false;
@@ -135,7 +135,7 @@ namespace LiteMonitor
 
         public bool MaxLimitTipShown { get; set; } = false;
         
-        public bool AlertTempEnabled { get; set; } = true;
+        public bool AlertTempEnabled { get; set; } = false;
         public int AlertTempThreshold { get; set; } = 80;
 
         public bool WebServerEnabled { get; set; } = false;

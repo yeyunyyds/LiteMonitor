@@ -400,16 +400,6 @@ namespace LiteMonitor
             if (cfg.Key.StartsWith("DASH."))
             {
                  string dashKey = cfg.Key.Substring(5);
-                 // 立即尝试获取一次，如果是 Loading 且 NetworkManager 有缓存，则直接更新
-                 // 避免异步等待导致的 "?"
-                 if (dashKey == "IP")
-                 {
-                      string cachedIP = HardwareMonitor.Instance?.GetNetworkIP();
-                      if (!string.IsNullOrEmpty(cachedIP) && cachedIP != "?")
-                      {
-                           InfoService.Instance.InjectIP(cachedIP);
-                      }
-                 }
                  
                  string val = InfoService.Instance.GetValue(dashKey);   
                  item.TextValue = val;

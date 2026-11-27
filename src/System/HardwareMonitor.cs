@@ -79,7 +79,7 @@ namespace LiteMonitor.src.SystemServices
                 IsControllerEnabled = ShouldEnableController(), 
 
                 // 开启电池监控
-                IsBatteryEnabled = true,
+                IsBatteryEnabled = false,
 
                 // 顺便确保 PSU 也关闭（通常不需要监控电源模块，除非是高端 Corsair 电源）
                 IsPsuEnabled = false

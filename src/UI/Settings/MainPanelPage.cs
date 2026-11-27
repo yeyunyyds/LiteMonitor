@@ -75,9 +75,6 @@ namespace LiteMonitor.src.UI.SettingsPage
             var group = new LiteSettingsGroup(LanguageManager.T("Menu.Appearance"));
 
             // 1. Theme
-            group.AddCombo(this, "Menu.Theme", ThemeManager.GetAvailableThemes(), 
-                () => Config.Skin, 
-                v => Config.Skin = v);
 
             // 2. Orientation
             group.AddComboIndex(this, "Menu.DisplayMode", 

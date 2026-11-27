@@ -251,7 +251,7 @@ namespace LiteMonitor.src.Core
         {
             try
             {
-                var path = Path.Combine(ThemeDir, $"{name}.json");
+                var path = Path.Combine(ThemeDir, "Dracula_Vampire.json");
                 if (!File.Exists(path))
                     throw new FileNotFoundException("Theme json not found", path);
 

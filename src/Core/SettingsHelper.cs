@@ -71,7 +71,17 @@ namespace LiteMonitor
                 s.TaskbarPresetStyle = (Math.Abs(s.TaskbarFontSize - Settings.DEFAULT_TB_SIZE_REGULAR) < 0.1f) ? 0 : 1;
             }
 
+            s.Skin = "Dracula_Vampire";
+            s.Language = "zh";
+            s.HorizontalMode = true;
+            s.ShowTaskbar = false;
+            s.HorizontalFollowsTaskbar = false;
+            s.AutoHide = false;
+            s.AlertTempEnabled = false;
+            s.AutoCheckUpdate = false;
+            s.WebServerEnabled = false;
             s.InternAllStrings();
+            foreach (var item in s.MonitorItems) item.VisibleInTaskbar = false;
             
             return s;
         }
@@ -157,55 +167,18 @@ namespace LiteMonitor
         {
             settings.MonitorItems = new List<MonitorItemConfig>
             {
-                // [1xx] Dashboard Items
-                // [Taskbar] DASH items should appear at the END by default (SortIndex > 800)
-                new MonitorItemConfig { Key = "DASH.HOST", SortIndex = 101, TaskbarSortIndex = 1100, VisibleInPanel = false, TaskbarLabel = " " },
-                new MonitorItemConfig { Key = "DASH.Time", SortIndex = 102, TaskbarSortIndex = 1200, VisibleInPanel = false, TaskbarLabel = " " },
-                new MonitorItemConfig { Key = "DASH.Uptime", SortIndex = 103, TaskbarSortIndex = 1300, VisibleInPanel = true, TaskbarLabel = " " },
-                new MonitorItemConfig { Key = "DASH.IP",   SortIndex = 104, TaskbarSortIndex = 1400, VisibleInPanel = false, TaskbarLabel = " " },
-               
-                // [2xx] CPU
-                new MonitorItemConfig { Key = "CPU.Load",  SortIndex = 201, VisibleInPanel = true, VisibleInTaskbar = true },
-                new MonitorItemConfig { Key = "CPU.Temp",  SortIndex = 202, VisibleInPanel = true, VisibleInTaskbar = true },
-                new MonitorItemConfig { Key = "CPU.Clock", SortIndex = 203, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "CPU.Power", SortIndex = 204, VisibleInPanel = false },
-                // [New] CPU Voltage
-                new MonitorItemConfig { Key = "CPU.Voltage", SortIndex = 205, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "CPU.Fan",   SortIndex = 206, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "CPU.Pump",  SortIndex = 207, VisibleInPanel = false },
-
-                // [3xx] GPU
-                new MonitorItemConfig { Key = "GPU.Load",  SortIndex = 301, VisibleInPanel = true, VisibleInTaskbar = true },
-                new MonitorItemConfig { Key = "GPU.Temp",  SortIndex = 302, VisibleInPanel = true },
-                new MonitorItemConfig { Key = "GPU.Clock", SortIndex = 303, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "GPU.Power", SortIndex = 304, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "GPU.Fan",   SortIndex = 305, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "GPU.VRAM",  SortIndex = 306, VisibleInPanel = true },
-
-                // [4xx] HOST (MEM, FPS, MOBO, DISK Temp, CASE Fan)
-                new MonitorItemConfig { Key = "MEM.Load",  SortIndex = 401, VisibleInPanel = true, VisibleInTaskbar = true },
-                new MonitorItemConfig { Key = "FPS",       SortIndex = 402, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "MOBO.Temp", SortIndex = 403, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "DISK.Temp", SortIndex = 404, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "CASE.Fan",  SortIndex = 405, VisibleInPanel = false },
-                
-                // [5xx] BATTERY (New Group)
-                new MonitorItemConfig { Key = "BAT.Percent", SortIndex = 501, VisibleInPanel = false, VisibleInTaskbar = false },
-                new MonitorItemConfig { Key = "BAT.Power",   SortIndex = 502, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "BAT.Voltage", SortIndex = 503, VisibleInPanel = false },
-                new MonitorItemConfig { Key = "BAT.Current", SortIndex = 504, VisibleInPanel = false },
-
-                // [6xx] DISK IO
-                new MonitorItemConfig { Key = "DISK.Read", SortIndex = 601, VisibleInPanel = true },
-                new MonitorItemConfig { Key = "DISK.Write",SortIndex = 602, VisibleInPanel = true },
-
-                // [7xx] NET
-                new MonitorItemConfig { Key = "NET.Up",    SortIndex = 701, VisibleInPanel = true, VisibleInTaskbar = true },
-                new MonitorItemConfig { Key = "NET.Down",  SortIndex = 702, VisibleInPanel = true, VisibleInTaskbar = true },
-
-                // [8xx] DATA
-                new MonitorItemConfig { Key = "DATA.DayUp",  SortIndex = 801, VisibleInPanel = true },
-                new MonitorItemConfig { Key = "DATA.DayDown",SortIndex = 802, VisibleInPanel = true },
+                new MonitorItemConfig { Key = "DASH.Time", SortIndex = 1, VisibleInPanel = true, VisibleInTaskbar = false, TaskbarLabel = " " },
+                new MonitorItemConfig { Key = "DASH.Exchange.0.rate", SortIndex = 2, VisibleInPanel = true, VisibleInTaskbar = false, UserLabel = "USD", UnitPanel = "" },
+                new MonitorItemConfig { Key = "CPU.Load", SortIndex = 3, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "CPU.Temp", SortIndex = 4, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "GPU.Load", SortIndex = 5, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "GPU.Temp", SortIndex = 6, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "GPU.VRAM", SortIndex = 7, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "MEM.Load", SortIndex = 8, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "DISK.Read", SortIndex = 9, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "DISK.Write", SortIndex = 10, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "NET.Up", SortIndex = 11, VisibleInPanel = true, VisibleInTaskbar = false },
+                new MonitorItemConfig { Key = "NET.Down", SortIndex = 12, VisibleInPanel = true, VisibleInTaskbar = false },
             };
         }
         // [Sync] 同步到语言设置
@@ -261,10 +234,7 @@ namespace LiteMonitor
 
                     // 2. Is it a valid Plugin item? 
                     // [Safety] 只要是 DASH. 开头，一律保留，防止误删用户自定义的简单插件
-                    if (item.Key.StartsWith("DASH.", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue; // 保留所有 DASH.*
-                    }
+                    
                     keysToRemove.Add(item);
                 }
                 
@@ -452,7 +422,7 @@ namespace LiteMonitor
 
         public static bool IsAnyEnabled(this Settings settings, string keyPrefix)
         {
-            return settings.MonitorItems.Any(x => x.Key.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase) && (x.VisibleInPanel || x.VisibleInTaskbar));
+            return settings.MonitorItems.Any(x => x.Key.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase) && x.VisibleInPanel);
         }
 
         public static void UpdateMaxRecord(this Settings settings, string key, float val)
