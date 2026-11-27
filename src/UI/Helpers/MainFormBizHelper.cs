@@ -308,8 +308,6 @@ namespace LiteMonitor.src.UI.Helpers
             {
                 case 1: OpenTaskManager(); break;
                 case 2: OpenSettings(); break;
-                case 3: OpenTrafficHistory(); break;
-                case 4: CleanMemory(); break;
                 case 5: WebActions.OpenWebMonitor(_cfg); break;
                 case 0: default: ToggleLayoutMode(); break;
             }
@@ -326,16 +324,6 @@ namespace LiteMonitor.src.UI.Helpers
             new SettingsForm(_cfg, _ui, (MainForm)_form).Show();
         }
 
-        public void OpenTrafficHistory()
-        {
-            foreach (Form f in Application.OpenForms) { if (f is TrafficHistoryForm) { f.Activate(); return; } }
-            new TrafficHistoryForm(_cfg).Show();
-        }
-
-        public async void CleanMemory()
-        {
-            try { using (var form = new CleanMemoryForm()) await form.StartCleaningAsync(); } catch { }
-        }
 
         // =================================================================
         // 启动流程

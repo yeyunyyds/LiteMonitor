@@ -325,13 +325,6 @@ namespace LiteMonitor.src.SystemServices
                         if (result == null) result = 0f;
                         break;
 
-                    // 4. 每日流量
-                    case "DATA.DayUp":
-                        result = TrafficLogger.GetTodayStats().up;
-                        break;
-                    case "DATA.DayDown":
-                        result = TrafficLogger.GetTodayStats().down;
-                        break;
 
                     // 6. 内存
                     case "MEM.Load":

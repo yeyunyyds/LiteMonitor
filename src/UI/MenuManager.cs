@@ -29,12 +29,6 @@ namespace LiteMonitor
             // 1. 基础功能区 (置顶、显示模式、任务栏开关、隐藏主界面/托盘)
             // ==================================================================================
 
-            // === 清理内存 ===
-            var cleanMem = new ToolStripMenuItem(LanguageManager.T("Menu.CleanMemory"));
-            cleanMem.Image = Properties.Resources.CleanMem;
-            cleanMem.Click += (_, __) => form.CleanMemory();
-            menu.Items.Add(cleanMem);
-            menu.Items.Add(new ToolStripSeparator());
 
             // === 置顶 ===
             var topMost = new ToolStripMenuItem(LanguageManager.T("Menu.TopMost"))
@@ -395,47 +389,6 @@ namespace LiteMonitor
             menu.Items.Add(new ToolStripSeparator());
 
 
-            // 网络测速 (独立窗口，保持原样)
-            var speedWindow = new ToolStripMenuItem(LanguageManager.T("Menu.Speedtest"));
-            speedWindow.Image = Properties.Resources.NetworkIcon;
-            speedWindow.Click += (_, __) =>
-            {
-                var f = new SpeedTestForm();
-                f.Show();
-            };
-            menu.Items.Add(speedWindow);
-
-
-            // 监控历史 (独立窗口，轻量自绘)
-            var trendItem = new ToolStripMenuItem(LanguageManager.T("Menu.MonitorHistory"));
-            trendItem.Image = Properties.Resources.MonitorHistory;
-            trendItem.Click += (_, __) =>
-            {
-                foreach (Form openForm in Application.OpenForms)
-                {
-                    if (openForm is HardwareTrendForm)
-                    {
-                        openForm.Activate();
-                        return;
-                    }
-                }
-
-                var trendForm = new HardwareTrendForm(cfg);
-                trendForm.Show();
-            };
-            menu.Items.Add(trendItem);
-
-
-            // 历史流量统计 (独立窗口，保持原样)
-            var trafficItem = new ToolStripMenuItem(LanguageManager.T("Menu.Traffic"));
-            trafficItem.Image = Properties.Resources.TrafficIcon;
-            trafficItem.Click += (_, __) =>
-            {
-                var formHistory = new TrafficHistoryForm(cfg);
-                formHistory.Show();
-            };
-            menu.Items.Add(trafficItem);
-            menu.Items.Add(new ToolStripSeparator());
              // =================================================================
             // [新增] 设置中心入口
             // =================================================================

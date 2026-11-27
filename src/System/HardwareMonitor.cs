@@ -276,7 +276,6 @@ namespace LiteMonitor.src.SystemServices
             }
         }
 
-        public void CleanMemory(Action<int>? onProgress = null) => SystemOptimizer.CleanMemory(onProgress);
 
         public void Dispose()
         {

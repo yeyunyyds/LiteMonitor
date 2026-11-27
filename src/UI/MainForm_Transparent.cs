@@ -68,8 +68,6 @@ namespace LiteMonitor
         // 供外部调用
         public void OpenTaskManager() => _bizHelper.OpenTaskManager();
         public void OpenSettings() => _bizHelper.OpenSettings();
-        public void OpenTrafficHistory() => _bizHelper.OpenTrafficHistory();
-        public void CleanMemory() => _bizHelper.CleanMemory();
 
         // ==== 任务栏显示 ====
         private TaskbarForm? _taskbar;
