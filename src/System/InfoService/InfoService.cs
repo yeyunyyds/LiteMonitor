@@ -1,40 +1,35 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace LiteMonitor.src.SystemServices.InfoService
 {
-    // Personal: time and currently retained exchange data only.
     public sealed class InfoService
     {
         public static InfoService Instance { get; } = new InfoService();
-        private readonly Dictionary<string, string> _data = new();
-        private readonly object _lock = new();
+        private readonly ExchangeRateService _exchange = new();
+        private string _time = "";
         private long _lastSecond = -1;
         private InfoService() { Update(); }
-        public string GetValue(string key)
+
+        // Preserve the existing panel's metric key and formatting contract.
+        public string GetValue(string key) => key switch
         {
-            lock (_lock) return _data.TryGetValue(key, out var value) ? value : "";
-        }
-        public void InjectValue(string key, string value)
-        {
-            if (string.IsNullOrEmpty(key)) return;
-            lock (_lock) _data[key] = value;
-        }
-        public void RemoveDataByPrefix(string prefix)
-        {
-            if (string.IsNullOrEmpty(prefix)) return;
-            lock (_lock)
-                foreach (var key in _data.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
-                    _data.Remove(key);
-        }
+            "Time" => _time,
+            "Exchange.0.rate" => _exchange.Value,
+            "PROP.Label.DASH.Exchange.0.rate" => "USD/CNY",
+            "PROP.ShortLabel.DASH.Exchange.0.rate" => "USD/CNY",
+            _ => ""
+        };
+
         public void Update()
         {
             var now = DateTime.Now;
             long second = now.Ticks / TimeSpan.TicksPerSecond;
-            if (second == _lastSecond) return;
-            _lastSecond = second;
-            InjectValue("Time", now.ToString("ddd HH:mm:ss"));
+            if (second != _lastSecond)
+            {
+                _lastSecond = second;
+                _time = now.ToString("ddd HH:mm:ss");
+            }
+            _exchange.Tick();
         }
     }
 }

@@ -131,8 +131,6 @@ namespace LiteMonitor
             // ★★★ Fix: 初始化全局 DPI 缩放系数，防止未打开设置面板时弹窗排版异常 ★★★
             UIUtils.ScaleFactor = this.DeviceDpi / 96f;
 
-            src.Plugins.PluginManager.Instance.LoadPlugins(Path.Combine(AppContext.BaseDirectory, "resources", "plugins"));
-            src.Plugins.PluginManager.Instance.Start();
             _ui = new UIController(_cfg, this);
 
             // 5. 设置背景色 (这是关键！解耦时漏掉了这行，导致背景是系统默认色而非透明或皮肤色)

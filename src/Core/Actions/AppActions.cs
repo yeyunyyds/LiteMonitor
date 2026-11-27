@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Windows.Forms;
 using LiteMonitor.src.UI;
 using LiteMonitor.src.SystemServices;
-using LiteMonitor.src.Plugins;
 using System.Linq;
 using System.Collections.Generic;
 
@@ -40,8 +39,6 @@ namespace LiteMonitor.src.Core.Actions
             ApplyTaskbarStyle(cfg, ui);       // 任务栏样式
 
 
-            // 6. 应用插件设置 (重载实例并清除缓存)
-            PluginManager.Instance.Reload(cfg);
 
             // 7. 可见性 (最后执行，避免闪烁)
             ApplyVisibility(cfg, mainForm);
