@@ -34,13 +34,6 @@ namespace LiteMonitor.src.SystemServices
             "https://github.com/Diorser/LiteMonitor/raw/master/resources/assets/driver.zip" 
         };
 
-        // ★★★ [新增] PresentMon 下载源 (FPS 单独下载用) ★★★
-        private readonly string[] _presentMonUrls = new[]
-        {
-            "https://gitee.com/Diorser/LiteMonitor/raw/master/resources/assets/LiteMonitorFPS.exe",
-            "https://litemonitor.cn/update/LiteMonitorFPS.exe",
-            "https://github.com/Diorser/LiteMonitor/raw/master/resources/assets/LiteMonitorFPS.exe"
-        };
         
         // 缓存当前的下载任务，避免并发重复弹窗
         private static Task<bool>? _activeDownloadTask;
@@ -93,7 +86,7 @@ namespace LiteMonitor.src.SystemServices
             _startupPawnIOCheckSawPendingDriver = pawnIOCheck.NeedsInstall;
             if (!pawnIOCheck.NeedsInstall) return true;
 
-            await InstallDriverPackage(needFPS: false, pawnIOCheck, DriverInstallMode.StartupBeforeHardware).ConfigureAwait(false);
+            await InstallDriverPackage(pawnIOCheck, DriverInstallMode.StartupBeforeHardware).ConfigureAwait(false);
             return !_shouldExitAfterDriverOperation;
         }
 
@@ -102,13 +95,13 @@ namespace LiteMonitor.src.SystemServices
         // ================================================================
         public async Task SmartCheckDriver()
         {
-            await EnsureComponents(forceFpsCheck: false);
+            await EnsureComponents();
         }
         
         /// <summary>
         /// 核心统一检查逻辑：防止并发弹窗，智能判断下载策略
         /// </summary>
-        private async Task<bool> EnsureComponents(bool forceFpsCheck)
+        private async Task<bool> EnsureComponents()
         {
             await _downloadLock.WaitAsync();
             try
@@ -119,21 +112,9 @@ namespace LiteMonitor.src.SystemServices
                 }
 
                 var pawnIOCheck = CheckPawnIORequirement();
-                string fpsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "LiteMonitorFPS.exe");
-                bool isFpsEnabled = _cfg.IsAnyEnabled("FPS");
-                bool isFpsValid = IsValidExecutable(fpsPath);
-                
-                // 只要 FPS 开启且文件无效，或者被强制检查且文件无效，就需要处理
-                bool needFPS = forceFpsCheck || (isFpsEnabled && !isFpsValid);
 
                 if (pawnIOCheck.NeedsInstall && _startupPawnIOCheckSawPendingDriver)
                 {
-                    if (needFPS && !isFpsValid)
-                    {
-                        _activeDownloadTask = InstallFpsComponent();
-                        return await _activeDownloadTask;
-                    }
-
                     return false;
                 }
 
@@ -150,23 +131,15 @@ namespace LiteMonitor.src.SystemServices
                             MessageBoxIcon.Information);
                     }
 
-                    if (needFPS && !isFpsValid)
-                    {
-                        _activeDownloadTask = InstallFpsComponent();
-                        return await _activeDownloadTask;
-                    }
-
                     return false;
                 }
 
                 if (pawnIOCheck.NeedsInstall && _pawnIORestartRequiredThisSession)
                     return false;
 
-                if (pawnIOCheck.NeedsInstall || (needFPS && !isFpsValid))
+                if (pawnIOCheck.NeedsInstall)
                 {
-                    _activeDownloadTask = pawnIOCheck.NeedsInstall
-                        ? InstallDriverPackage(needFPS, pawnIOCheck, DriverInstallMode.Runtime)
-                        : InstallFpsComponent();
+                    _activeDownloadTask = InstallDriverPackage(pawnIOCheck, DriverInstallMode.Runtime);
                     
                     return await _activeDownloadTask;
                 }
@@ -179,55 +152,11 @@ namespace LiteMonitor.src.SystemServices
             }
         }
 
-        // ================================================================
-        // ★★★ 公共入口 2：PresentMon 检查 (FPS功能调用/启动调用) ★★★
-        // ================================================================
-        public async Task<bool> CheckAndDownloadPresentMon(bool silent = false)
-        {
-            return await EnsureComponents(forceFpsCheck: true);
-        }
-
-        // ----------------------------------------------------------------
-        // 模块化安装流程
-        // ----------------------------------------------------------------
-
-        /// <summary>
-        /// 流程 A: 仅安装 FPS 组件
-        /// </summary>
-        private async Task<bool> InstallFpsComponent()
-        {
-            string targetPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "LiteMonitorFPS.exe");
-            
-            var context = new DownloadContext
-            {
-                Title = IsChinese ? "检测到缺失FPS组件" : "FPS Monitor Component Missing",
-                Description = IsChinese 
-                    ? "您开启了FPS监控，但检测到 FPS 监控组件缺失。\n需要安装该组件来支持 FPS 帧率显示功能。\n点击“立即安装”自动获取并安装。"
-                    : "FPS Monitor Component Missing.\nLiteMonitor needs to download an additional component to support FPS monitoring.\nClick 'Install' to proceed.",
-                Urls = _presentMonUrls,
-                SavePath = targetPath,
-                ActionButtonText = "Install",
-                VersionLabel = IsChinese ? "请安装FPS组件" : "Install FPS Component"
-            };
-
-            if (!await ShowDownloadDialog(context)) return false;
-
-            // ★★★ [新增] 下载后校验 ★★★
-            if (!IsValidExecutable(targetPath))
-            {
-                try { File.Delete(targetPath); } catch { }
-                ShowMessageBox(IsChinese ? "下载的文件校验失败(大小或格式错误)，可能是下载源失效。" : "Downloaded file verification failed.",
-                               IsChinese ? "校验失败" : "Verification Failed", MessageBoxIcon.Error);
-                return false;
-            }
-
-            return true;
-        }
 
         /// <summary>
         /// 流程 B: 安装完整驱动包 (包含 PawnIO 和可选的 FPS)
         /// </summary>
-        private async Task<bool> InstallDriverPackage(bool needFPS, PawnIOCheckResult pawnIOCheck, DriverInstallMode mode)
+        private async Task<bool> InstallDriverPackage(PawnIOCheckResult pawnIOCheck, DriverInstallMode mode)
         {
             string tempZip = Path.Combine(Path.GetTempPath(), $"LiteMonitor_Drivers_{Guid.NewGuid()}.zip");
             string targetDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources");
@@ -275,27 +204,14 @@ namespace LiteMonitor.src.SystemServices
                     {
                         string destPath = Path.Combine(targetDir, entry.FullName);
                         
-                        // 智能跳过逻辑：FPS 组件如果存在且有效则不覆盖
-                        if (entry.Name.Equals("LiteMonitorFPS.exe", StringComparison.OrdinalIgnoreCase) && IsValidExecutable(destPath))
-                        {
-                            Debug.WriteLine($"[安装程序] 跳过 {entry.Name} (文件存在且有效)");
-                            continue; 
-                        }
+                        if (entry.Name.Equals("LiteMonitorFPS.exe", StringComparison.OrdinalIgnoreCase)) continue;
 
                         // 确保父目录存在
                         string? entryDir = Path.GetDirectoryName(destPath);
                         if (!string.IsNullOrEmpty(entryDir) && !Directory.Exists(entryDir))
                             Directory.CreateDirectory(entryDir);
 
-                        try
-                        {
-                            entry.ExtractToFile(destPath, true);
-                        }
-                        catch (IOException) when (entry.Name.Equals("LiteMonitorFPS.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            // 忽略 FPS 文件锁定错误
-                            Debug.WriteLine($"[安装程序] 无法覆盖 {entry.Name} (文件被锁定)。保留现有版本。");
-                        }
+                        entry.ExtractToFile(destPath, true);
                     }
                 }
                 return true;
