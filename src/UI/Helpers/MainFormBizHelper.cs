@@ -24,16 +24,7 @@ namespace LiteMonitor.src.UI.Helpers
         private readonly NotifyIcon _tray;
 
         // 自动隐藏相关
-        private System.Windows.Forms.Timer? _autoHideTimer;
         private System.Windows.Forms.Timer? _topMostTimer;
-        private bool _isHidden = false;
-        private readonly int _hideWidth = 4;
-        private readonly int _hideThreshold = 10;
-        private enum DockEdge { None, Left, Right, Top, Bottom }
-        private DockEdge _dock = DockEdge.None;
-        private DateTime _keepVisibleUntil = DateTime.MinValue;
-
-        public bool IsHidden => _isHidden;
         public bool IsDragging { get; set; } = false;
 
         public MainFormBizHelper(Form form, Settings cfg, UIController ui, MainFormWinHelper winHelper)
@@ -48,37 +39,12 @@ namespace LiteMonitor.src.UI.Helpers
         public void Initialize()
         {
             InitTray();
-            if (_cfg.AutoHide) StartTimer();
             StartTopMostTimer();
         }
 
         // =================================================================
         // 自动隐藏逻辑
         // =================================================================
-        public void StartTimer()
-        {
-            _autoHideTimer ??= new System.Windows.Forms.Timer { Interval = 250 };
-            _autoHideTimer.Tick -= AutoHideTick;
-            _autoHideTimer.Tick += AutoHideTick;
-            _autoHideTimer.Start();
-        }
-
-        public void StopTimer() => _autoHideTimer?.Stop();
-
-        public void KeepVisible(double seconds) => _keepVisibleUntil = DateTime.Now.AddSeconds(seconds);
-
-        public void ForceShow()
-        {
-            if (_isHidden)
-            {
-                _isHidden = false;
-                _dock = DockEdge.None;
-                ClampToScreen(force: true); // 强制拉回
-            }
-            KeepVisible(3.0);
-        }
-
-        private void AutoHideTick(object? sender, EventArgs e) => CheckAutoHide();
 
         private void StartTopMostTimer()
         {
@@ -105,52 +71,6 @@ namespace LiteMonitor.src.UI.Helpers
             }
         }
 
-        private void CheckAutoHide()
-        {
-            if (!_cfg.AutoHide) return;
-            if (!_form.Visible) return;
-            if (IsDragging || _form.ContextMenuStrip?.Visible == true) return;
-            if (DateTime.Now < _keepVisibleUntil) return;
-
-            var center = new Point(_form.Left + _form.Width / 2, _form.Top + _form.Height / 2);
-            var screen = Screen.FromPoint(center);
-            var area = screen.WorkingArea;
-            var cursor = Cursor.Position;
-
-            bool nearLeft = _form.Left <= area.Left + _hideThreshold;
-            bool nearRight = area.Right - _form.Right <= _hideThreshold;
-            bool nearTop = _form.Top <= area.Top + _hideThreshold;
-
-            bool shouldHide = nearLeft || nearRight || nearTop;
-
-            // 靠边 -> 隐藏
-            if (!_isHidden && shouldHide && !_form.Bounds.Contains(cursor))
-            {
-                if (nearRight) { _form.Left = area.Right - _hideWidth; _dock = DockEdge.Right; }
-                else if (nearLeft) { _form.Left = area.Left - (_form.Width - _hideWidth); _dock = DockEdge.Left; }
-                else if (nearTop) { _form.Top = area.Top - (_form.Height - _hideWidth); _dock = DockEdge.Top; }
-                _isHidden = true;
-                return;
-            }
-
-            // 鼠标靠近 -> 弹出
-            if (_isHidden)
-            {
-                const int hoverBand = 30;
-                bool isMouseOnHiddenPanel = false;
-
-                if (_dock == DockEdge.Right) isMouseOnHiddenPanel = cursor.X >= area.Right - _hideWidth && cursor.Y >= _form.Top && cursor.Y <= _form.Top + _form.Height;
-                else if (_dock == DockEdge.Left) isMouseOnHiddenPanel = cursor.X <= area.Left + _hideWidth && cursor.Y >= _form.Top && cursor.Y <= _form.Top + _form.Height;
-                else if (_dock == DockEdge.Top) isMouseOnHiddenPanel = cursor.Y <= area.Top + _hideWidth && cursor.X >= _form.Left && cursor.X <= _form.Left + _form.Width;
-
-                if (isMouseOnHiddenPanel)
-                {
-                    if (_dock == DockEdge.Right && cursor.X >= area.Right - hoverBand) { _form.Left = area.Right - _form.Width; _isHidden = false; _dock = DockEdge.None; }
-                    else if (_dock == DockEdge.Left && cursor.X <= area.Left + hoverBand) { _form.Left = area.Left; _isHidden = false; _dock = DockEdge.None; }
-                    else if (_dock == DockEdge.Top && cursor.Y <= area.Top + hoverBand) { _form.Top = area.Top; _isHidden = false; _dock = DockEdge.None; }
-                }
-            }
-        }
 
         // =================================================================
         // 托盘管理
@@ -203,25 +123,6 @@ namespace LiteMonitor.src.UI.Helpers
         // =================================================================
         // 布局切换与位置管理
         // =================================================================
-        public void ToggleLayoutMode()
-        {
-            _form.SuspendLayout();
-            try
-            {
-                // 记录旧模式
-                bool oldMode = _cfg.HorizontalMode;
-                
-                _cfg.HorizontalMode = !oldMode;
-                _cfg.Save();
-                
-                // ★ 统一使用 AppActions，传入旧模式以触发自动居中
-                Core.Actions.AppActions.ApplyThemeAndLayout(_cfg, _ui, (MainForm)_form, oldMode);
-            }
-            finally
-            {
-                _form.ResumeLayout(true);
-            }
-        }
 
         public void SavePos()
         {
@@ -249,11 +150,6 @@ namespace LiteMonitor.src.UI.Helpers
                 int y = _cfg.Position.Y;
                 SetSafeLocation(area, x, y);
                 
-                // [Fix #288] 恢复位置后，重置隐藏状态，并让 Timer 重新接管
-                // 防止之前是 Hidden 状态，恢复后 Location 变了但 _isHidden 仍为 true，导致自动隐藏逻辑失效
-                _isHidden = false;
-                _dock = DockEdge.None;
-                KeepVisible(0.5); // 短暂保持可见，让用户确认位置，随后由 Timer 自动隐藏
             }
             else
             {
@@ -308,7 +204,7 @@ namespace LiteMonitor.src.UI.Helpers
             {
                 case 1: OpenTaskManager(); break;
                 case 2: OpenSettings(); break;
-                case 0: default: ToggleLayoutMode(); break;
+                case 0: default: OpenSettings(); break;
             }
         }
 
@@ -346,8 +242,6 @@ namespace LiteMonitor.src.UI.Helpers
         {
             _tray.Visible = false;
             _tray.Dispose();
-            _autoHideTimer?.Stop();
-            _autoHideTimer?.Dispose();
             _topMostTimer?.Stop();
             _topMostTimer?.Dispose();
         }

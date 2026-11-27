@@ -53,12 +53,11 @@ namespace LiteMonitor.src.UI.SettingsPage
             // 2. Toggles
             group.AddToggle(this, "Menu.TopMost", () => Config.TopMost, v => Config.TopMost = v);
             group.AddToggle(this, "Menu.ClampToScreen", () => Config.ClampToScreen, v => Config.ClampToScreen = v);
-            group.AddToggle(this, "Menu.AutoHide", () => Config.AutoHide, v => Config.AutoHide = v);
             group.AddToggle(this, "Menu.ClickThrough", () => Config.ClickThrough, v => Config.ClickThrough = v);
 
             // 3. Double Click Action
             string[] actions = { 
-                LanguageManager.T("Menu.ActionSwitchLayout"),
+                "无",
                 LanguageManager.T("Menu.ActionTaskMgr"),
                 LanguageManager.T("Menu.ActionSettings"),
             };
@@ -76,18 +75,6 @@ namespace LiteMonitor.src.UI.SettingsPage
 
             // 1. Theme
 
-            // 2. Orientation
-            group.AddComboIndex(this, "Menu.DisplayMode", 
-                new[] { LanguageManager.T("Menu.Vertical"), LanguageManager.T("Menu.Horizontal") },
-                () => Config.HorizontalMode ? 1 : 0, 
-                idx => Config.HorizontalMode = (idx == 1));
-
-            // 3. Width
-            int[] widths = { 180, 200, 220, 240, 260, 280, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200 };
-            group.AddCombo(this, "Menu.Width", 
-                widths.Select(w => w + " px"), 
-                () => Config.PanelWidth + " px",
-                s => Config.PanelWidth = MetricUtils.ParseInt(s));
 
             // 4. Opacity
             double[] opacities = { 1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.6, 0.5, 0.4, 0.3 };
@@ -114,10 +101,6 @@ namespace LiteMonitor.src.UI.SettingsPage
 
           
 
-            // 1. Follow Taskbar
-            groupHorz.AddToggle(this, "Menu.HorizontalFollowsTaskbar", 
-                () => Config.HorizontalFollowsTaskbar, 
-                v => Config.HorizontalFollowsTaskbar = v);
                 
             // 2. Single Line
             groupHorz.AddToggle(this, "Menu.TaskbarSingleLine",

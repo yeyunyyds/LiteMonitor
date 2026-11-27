@@ -23,7 +23,6 @@ namespace LiteMonitor
         {
             var menu = new ContextMenuStrip();
             // 标记是否为任务栏模式 (影响监控项的勾选逻辑)
-            bool isTaskbarMode = targetPage == "Taskbar";
 
             // ==================================================================================
             // 1. 基础功能区 (置顶、显示模式、任务栏开关、隐藏主界面/托盘)
@@ -49,68 +48,8 @@ namespace LiteMonitor
             // === 显示模式 ===
             var modeRoot = new ToolStripMenuItem(LanguageManager.T("Menu.DisplayMode"));
 
-            var vertical = new ToolStripMenuItem(LanguageManager.T("Menu.Vertical"))
-            {
-                Checked = !cfg.HorizontalMode
-            };
-            var horizontal = new ToolStripMenuItem(LanguageManager.T("Menu.Horizontal"))
-            {
-                Checked = cfg.HorizontalMode
-            };
-
-            // 辅助点击事件
-            void SetMode(bool isHorizontal)
-            {
-                cfg.HorizontalMode = isHorizontal;
-                cfg.Save();
-                // ★ 统一调用 (含主题、布局刷新)
-                AppActions.ApplyThemeAndLayout(cfg, ui, form);
-            }
-
-            vertical.Click += (_, __) => SetMode(false);
-            horizontal.Click += (_, __) => SetMode(true);
-
-            modeRoot.DropDownItems.Add(vertical);
-            modeRoot.DropDownItems.Add(horizontal);
-            modeRoot.DropDownItems.Add(new ToolStripSeparator());
-
-            // === 任务栏显示 ===
-            var taskbarMode = new ToolStripMenuItem(LanguageManager.T("Menu.TaskbarShow"))
-            {
-                Checked = cfg.ShowTaskbar
-            };
-
-            taskbarMode.Click += (_, __) =>
-            {
-                cfg.ShowTaskbar = !cfg.ShowTaskbar;
-                // 保存
-                cfg.Save(); 
-                // ★ 统一调用 (含防呆检查、显隐逻辑、菜单刷新)
-                AppActions.ApplyVisibility(cfg, form);
-            };
-
-            modeRoot.DropDownItems.Add(taskbarMode);
-
-
-
-
-            // === 自动隐藏 ===
-            var autoHide = new ToolStripMenuItem(LanguageManager.T("Menu.AutoHide"))
-            {
-                Checked = cfg.AutoHide,
-                CheckOnClick = true
-            };
-            autoHide.CheckedChanged += (_, __) =>
-            {
-                cfg.AutoHide = autoHide.Checked;
-                cfg.Save();
-                // ★ 统一调用
-                AppActions.ApplyWindowAttributes(cfg, form);
-            };
-            
             // Move TopMost here
             modeRoot.DropDownItems.Add(topMost);
-            modeRoot.DropDownItems.Add(autoHide);
 
             // === 限制窗口拖出屏幕 (纯数据开关) ===
             var clampItem = new ToolStripMenuItem(LanguageManager.T("Menu.ClampToScreen"))
@@ -282,7 +221,7 @@ namespace LiteMonitor
             // ==================================================================================
             
             // 调用新 Helper 生成监控项菜单
-            var monitorRoot = MenuMonitorHelper.Build(form, cfg, ui, isTaskbarMode);
+            var monitorRoot = MenuMonitorHelper.Build(form, cfg, ui, false);
             menu.Items.Add(monitorRoot);
 
             // ==================================================================================

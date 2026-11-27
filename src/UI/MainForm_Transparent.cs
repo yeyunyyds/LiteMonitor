@@ -19,7 +19,6 @@ namespace LiteMonitor
         // ★★★ 双助手架构 ★★★
         private readonly MainFormWinHelper _winHelper;
         private readonly MainFormBizHelper _bizHelper;
-        private readonly int _wmTaskbarCreated;
         private const int WM_DISPLAYCHANGE = 0x007E;
         private CancellationTokenSource _displayChangeCts;
 
@@ -52,15 +51,12 @@ namespace LiteMonitor
 
         // ========== 代理方法 (保持兼容性) ==========
         public void SetClickThrough(bool enable) => _winHelper.SetClickThrough(enable);
-        public void InitAutoHideTimer() => _bizHelper.StartTimer();
-        public void StopAutoHideTimer() => _bizHelper.StopTimer();
         public void HideTrayIcon() => _bizHelper.SetTrayVisible(false);
         public void ShowTrayIcon() => _bizHelper.SetTrayVisible(true);
         public void RebuildMenus() => _bizHelper.RebuildMenus();
         public void ShowNotification(string title, string text, ToolTipIcon icon) => _bizHelper.ShowNotification(title, text, icon);
         
         // 供 Helper 调用
-        public void ToggleLayoutMode() => _bizHelper.ToggleLayoutMode();
         public void EnsureVisibleAndSavePos() => _bizHelper.SavePos();
         public void ApplyRoundedCorners() => _winHelper.ApplyRoundedCorners();
         public void RefreshTopMost(bool forceReinsert = false) => _winHelper.RefreshTopMost(_cfg.TopMost, forceReinsert);
@@ -69,50 +65,6 @@ namespace LiteMonitor
         public void OpenTaskManager() => _bizHelper.OpenTaskManager();
         public void OpenSettings() => _bizHelper.OpenSettings();
 
-        // ==== 任务栏显示 ====
-        private TaskbarForm? _taskbar;
-
-        public void ToggleTaskbar(bool show)
-        {
-            if (show)
-            {
-                if (_taskbar != null && !_taskbar.IsDisposed)
-                {
-                    if (_taskbar.TargetDevice != _cfg.TaskbarMonitorDevice)
-                    {
-                        _taskbar.Close();
-                        _taskbar.Dispose();
-                        _taskbar = null;
-                    }
-                }
-
-                if (_taskbar == null || _taskbar.IsDisposed)
-                {
-                    if (_ui != null)
-                    {
-                        _taskbar = new TaskbarForm(_cfg, _ui, this);
-                        _taskbar.Show();
-                    }
-                }
-                else
-                {
-                    if (!_taskbar.Visible)
-                    {
-                        _taskbar.Show();
-                        _taskbar.ReloadLayout();
-                    }
-                }
-            }
-            else
-            {
-                if (_taskbar != null)
-                {
-                    _taskbar.Close();
-                    _taskbar.Dispose();
-                    _taskbar = null;
-                }
-            }
-        }
 
         // ========== 构造函数 ==========
         public MainForm()
@@ -139,8 +91,6 @@ namespace LiteMonitor
             // 2. 初始化双助手
             _winHelper = new MainFormWinHelper(this);
             
-            //资源管理器重启监听
-            _wmTaskbarCreated = MainFormWinHelper.RegisterTaskbarCreatedMessage();
 
             // ★★★ 关键修复：补全 SetStyle 调用，开启透明支持 ★★★
             // 原始代码中这里调用了 SetStyle(ControlStyles.SupportsTransparentBackColor, true);
@@ -216,7 +166,6 @@ namespace LiteMonitor
             _cfg.HideMainForm = false;
             _cfg.Save();
 
-            _bizHelper.ForceShow();
             _winHelper.RefreshTopMost(_cfg.TopMost, forceReinsert: true);
             _bizHelper.RebuildMenus();
         }
@@ -231,25 +180,6 @@ namespace LiteMonitor
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == _wmTaskbarCreated && _wmTaskbarCreated != 0)
-            {
-                // [Fix] Explorer 重启后，子窗口 TaskbarForm 会被销毁或失效。
-                // 必须由主窗口感知并重建 TaskbarForm，才能恢复显示。
-                if (_cfg.ShowTaskbar)
-                {
-                    // 延迟执行，确保 Explorer 初始化基本完成，同时避免阻塞消息泵
-                    this.BeginInvoke(new Action(async () =>
-                    {
-                        try 
-                        {
-                            await Task.Delay(3000); // 等待3秒让Explorer缓口气
-                            ToggleTaskbar(false);   // 彻底销毁旧实例
-                            ToggleTaskbar(true);    // 创建新实例(新实例自带重试机制)
-                        }
-                        catch { }
-                    }));
-                }
-            }
 
             if (m.Msg == WM_DISPLAYCHANGE)
             {
@@ -307,9 +237,6 @@ namespace LiteMonitor
             
             // 移除了 StartFadeIn 调用，因为它已经还原回构造函数了
             _winHelper.ApplyRoundedCorners();
-            _bizHelper.KeepVisible(3.0); // 启动保护期
-
-            if (_cfg.ShowTaskbar) ToggleTaskbar(true);
 
             // 这样既检查了驱动，也检查了更新，以及置顶 透明度 穿透 等，而且时机完美（窗口显示后）
             if (_bizHelper != null)

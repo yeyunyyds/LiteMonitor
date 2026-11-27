@@ -28,19 +28,6 @@ namespace LiteMonitor.src.UI.SettingsPage
             _container.SuspendLayout();
             ClearAndDispose(_container.Controls);
 
-            // === 1. Alert Temp ===
-            var grpAlert = new LiteSettingsGroup(LanguageManager.T("Menu.AlertTemp"));
-            
-            grpAlert.AddToggle(this, "Menu.AlertTemp", 
-                () => Config.AlertTempEnabled, 
-                v => Config.AlertTempEnabled = v);
-
-            grpAlert.AddInt(this, "Menu.AlertThreshold", "°C", 
-                () => Config.AlertTempThreshold, 
-                v => Config.AlertTempThreshold = v, 
-                width: 80, color: UIColors.TextCrit);
-
-            AddGroupToPage(grpAlert);
 
             // === 2. Hardware ===
             var grpHardware = new LiteSettingsGroup(LanguageManager.T("Menu.GeneralHardware"));

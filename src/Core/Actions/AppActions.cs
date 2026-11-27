@@ -36,7 +36,6 @@ namespace LiteMonitor.src.Core.Actions
             
             // 4. 子模块特定设置
             ApplyMonitorLayout(ui, mainForm); // 监控项、硬件源变更
-            ApplyTaskbarStyle(cfg, ui);       // 任务栏样式
 
 
 
@@ -63,8 +62,6 @@ namespace LiteMonitor.src.Core.Actions
             // 4. 重建右键菜单（更新文字）
             form.RebuildMenus();
             
-            // 5. 刷新任务栏窗口（如果有）
-            ReloadTaskbarWindows();
         }
 
         public static void ApplyAutoStart(Settings cfg)
@@ -85,9 +82,6 @@ namespace LiteMonitor.src.Core.Actions
             // 鼠标穿透
             form.SetClickThrough(cfg.ClickThrough);
             
-            // 自动隐藏 (需要启动或停止 Timer)
-            if (cfg.AutoHide) form.InitAutoHideTimer();
-            else form.StopAutoHideTimer();
 
             // 透明度
             if (Math.Abs(form.Opacity - cfg.Opacity) > 0.01)
@@ -105,7 +99,7 @@ namespace LiteMonitor.src.Core.Actions
         {
             // --- 防呆逻辑 ---
             // 检查三者（任务栏显示、隐藏界面、托盘图标）是否至少保留一个
-            if (!cfg.ShowTaskbar && cfg.HideMainForm && cfg.HideTrayIcon)
+            if (cfg.HideMainForm && cfg.HideTrayIcon)
             {
                 // 如果全关了，强制打开托盘图标
                 cfg.HideTrayIcon = false; 
@@ -123,8 +117,6 @@ namespace LiteMonitor.src.Core.Actions
             if (cfg.HideMainForm) form.Hide();
             else form.Show();
 
-            // 3. 任务栏窗口
-            form.ToggleTaskbar(cfg.ShowTaskbar);
             
             // 4. 刷新菜单
             // 因为可见性改变可能影响菜单项的勾选状态（尤其是防呆逻辑修正后），也可能影响“任务栏显示”等选项的状态
@@ -156,7 +148,6 @@ namespace LiteMonitor.src.Core.Actions
             
             // 如果切换了横竖屏模式，菜单结构会变，需要重建
             form.RebuildMenus();
-            ReloadTaskbarWindows();
 
             // 4. 执行居中重定位
             if (center.HasValue)
@@ -187,34 +178,7 @@ namespace LiteMonitor.src.Core.Actions
                 form.RebuildMenus();
             }
             
-            // 任务栏窗口的内容也取决于监控项配置，必须刷新
-            ReloadTaskbarWindows();
         }
 
-        // =============================================================
-        // 6. 任务栏样式 (字体、对齐、紧凑模式)
-        // =============================================================
-        
-        public static void ApplyTaskbarStyle(Settings cfg, UIController? ui)
-        {
-            // 1. 刷新所有任务栏窗口
-            // 这一步会触发 TaskbarForm.ReloadLayout()，进而自动读取 cfg 中的新颜色和穿透设置
-            ReloadTaskbarWindows();
-            
-            // 如果样式影响了主程序计算（极少情况），可解开下面注释
-            ui?.ApplyTheme(cfg.Skin); 
-        }
-
-
-        // --- 内部辅助 ---
-        private static void ReloadTaskbarWindows()
-        {
-            // [Fix] 使用 ToList() 创建副本，防止 ReloadLayout -> TooltipHelper -> Dispose 修改 OpenForms 集合导致枚举异常
-            var targets = Application.OpenForms.OfType<TaskbarForm>().ToList();
-            foreach (var tf in targets)
-            {
-                tf.ReloadLayout();
-            }
-        }
     }
 }
