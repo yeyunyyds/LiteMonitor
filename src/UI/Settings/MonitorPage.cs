@@ -14,16 +14,10 @@ namespace LiteMonitor.src.UI.SettingsPage
     {
         private Panel _container;
         private bool _isLoaded = false;
-        private bool _isTaskbarTab = false;
         private string _lastDataSignature = ""; // ★★★ 性能优化：数据指纹
 
-        private Panel _tabPanel;    
         private Panel _headerPanel; 
 
-        private Button _btnTabMain;
-        private Button _btnTabBar;
-        private LiteCheck _chkLinkHorizontal;
-        private LiteCheck _chkOnlyVisible;
         
         private Label _lblCol1; 
         private Label _lblCol2; 
@@ -53,58 +47,6 @@ namespace LiteMonitor.src.UI.SettingsPage
 
         private void InitHeader()
         {
-            _tabPanel = new Panel 
-            { 
-                Dock = DockStyle.Top, Height = UIUtils.S(42), BackColor = UIColors.MainBg,
-                Padding = UIUtils.S(new Padding(20, 0, 20, 0))
-            };
-            _tabPanel.Paint += (s, e) => {
-                using (var p = new Pen(UIColors.Border))
-                    e.Graphics.DrawLine(p, 0, _tabPanel.Height - 1, _tabPanel.Width, _tabPanel.Height - 1);
-            };
-
-            _btnTabMain = CreateTabButton("🖥️ " + LanguageManager.T("Menu.MainForm"), true);
-            _btnTabBar = CreateTabButton("➖ " + LanguageManager.T("Menu.Taskbar") + " / " + LanguageManager.T("Menu.Horizontal"), false);
-
-            _btnTabMain.Click += (s, e) => SwitchTab(false);
-            _btnTabBar.Click += (s, e) => SwitchTab(true);
-
-            _btnTabMain.Location = new Point(UIUtils.S(20), UIUtils.S(8));
-            // [Fix] 动态跟随：防止 HighDPI 下 AutoSize 尚未计算完成导致重叠
-            _btnTabMain.SizeChanged += (s, e) => {
-                 _btnTabBar.Location = new Point(_btnTabMain.Right + UIUtils.S(10), UIUtils.S(8));
-            };
-            // 初始也设置一次 (虽然此时 Width 可能不准，但有了 SizeChanged 兜底)
-            _btnTabBar.Location = new Point(_btnTabMain.Right + UIUtils.S(10), UIUtils.S(8));
-
-            _chkLinkHorizontal = new LiteCheck(false, LanguageManager.T("Menu.HorizontalFollowsTaskbar")) 
-            {
-                AutoSize = true, Visible = false, ForeColor = UIColors.TextSub, Font = UIFonts.Bold(9F)
-            };
-            
-            // Immediate binding to avoid conflict with MainPanelPage
-            _chkLinkHorizontal.CheckedChanged += (s, e) => {
-                if (Config != null) Config.HorizontalFollowsTaskbar = _chkLinkHorizontal.Checked;
-            };
-            
-            _chkOnlyVisible = new LiteCheck(false, LanguageManager.T("Menu.OnlyShowEnabled")) 
-            {
-                AutoSize = true, Visible = false, ForeColor = UIColors.TextSub, Font = UIFonts.Bold(9F)
-            };
-            
-            _chkOnlyVisible.CheckedChanged += (s, e) => 
-            {
-                SaveToWorkingList(isFilteredOverride: !_chkOnlyVisible.Checked);
-                ReloadList();
-            };
-            
-            _tabPanel.Resize += (s, e) => {
-                _chkLinkHorizontal.Location = new Point(_tabPanel.Width - _chkLinkHorizontal.Width - UIUtils.S(20), UIUtils.S(10));
-                _chkOnlyVisible.Location = new Point(_chkLinkHorizontal.Left - _chkOnlyVisible.Width - UIUtils.S(20), UIUtils.S(10));
-            };
-
-            _tabPanel.Controls.AddRange(new Control[] { _btnTabMain, _btnTabBar, _chkLinkHorizontal, _chkOnlyVisible });
-
             _headerPanel = new Panel
             {
                 Dock = DockStyle.Top, Height = UIUtils.S(34), BackColor = UIColors.MainBg, 
@@ -117,48 +59,10 @@ namespace LiteMonitor.src.UI.SettingsPage
             _headerPanel.Controls.AddRange(new Control[] { _lblCol1, _lblCol2, _lblColUnit, _lblCol3, _lblCol4 });
 
             this.Controls.Add(_headerPanel);
-            this.Controls.Add(_tabPanel);
         }
 
         private Label CreateHeaderLabel() => new Label { AutoSize = true, ForeColor = UIColors.TextSub, Font = UIFonts.Bold(8F), Visible = true };
         
-        private Button CreateTabButton(string text, bool active)
-        {
-            // [Fix] Scale Padding for High DPI
-            var btn = new Button { Text = text, AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UIFonts.Bold(9F), Padding = UIUtils.S(new Padding(5, 0, 5, 0)) };
-            btn.FlatAppearance.BorderSize = 0;
-            UpdateBtnStyle(btn, active);
-            return btn;
-        }
-
-        private void UpdateBtnStyle(Button btn, bool active)
-        {
-            btn.BackColor = active ? UIColors.Primary : Color.Transparent;
-            btn.ForeColor = active ? Color.White : UIColors.TextSub;
-        }
-
-        private void SwitchTab(bool toTaskbarMode)
-        {
-            if (_isTaskbarTab == toTaskbarMode && _isLoaded) return;
-            
-            if (_isLoaded) SaveToWorkingList(); 
-
-            _isTaskbarTab = toTaskbarMode;
-
-            UpdateBtnStyle(_btnTabMain, !_isTaskbarTab);
-            UpdateBtnStyle(_btnTabBar, _isTaskbarTab);
-            
-            _chkLinkHorizontal.Visible = _isTaskbarTab;
-            _chkOnlyVisible.Visible = _isTaskbarTab;
-            
-            if (_isTaskbarTab && Config != null)
-                _chkLinkHorizontal.Checked = Config.HorizontalFollowsTaskbar;
-
-            _tabPanel.Width++; _tabPanel.Width--; 
-            
-            // 切换 Tab 时必须刷新，因为显示模式变了
-            ReloadList();
-        }
 
         // ★★★ 性能优化核心：按需加载 ★★★
         public override void OnShow()
@@ -166,9 +70,6 @@ namespace LiteMonitor.src.UI.SettingsPage
             base.OnShow();
             if (Config == null) return;
 
-            // Sync Checkbox if in taskbar tab (in case it was changed in MainPanelPage)
-            if (_isTaskbarTab)
-                _chkLinkHorizontal.Checked = Config.HorizontalFollowsTaskbar;
 
             // 1. 计算数据指纹 (Data Signature)
             // 只要 Config.MonitorItems 的内容（Keys的组合）没变，我们就不需要重新加载
@@ -229,15 +130,9 @@ namespace LiteMonitor.src.UI.SettingsPage
                 sb.Append(':');
                 sb.Append(item.UserLabel ?? "");      // 名称
                 sb.Append(':');
-                sb.Append(item.TaskbarLabel ?? "");   // 简称
-                sb.Append(':');
                 sb.Append(item.UnitPanel ?? "null");  // 主面板单位 (null表示默认)
                 sb.Append(':');
-                sb.Append(item.UnitTaskbar ?? "null");// 任务栏单位
-                sb.Append(':');
                 sb.Append(item.VisibleInPanel ? "1" : "0"); // 可见性也建议加上
-                sb.Append(':');
-                sb.Append(item.VisibleInTaskbar ? "1" : "0");
 
             }
             return sb.ToString();
@@ -276,26 +171,6 @@ namespace LiteMonitor.src.UI.SettingsPage
                 var spacer = new Panel { Dock = DockStyle.Top, Height = UIUtils.S(30), BackColor = Color.Transparent };
                 controlsToAdd.Add(spacer);
 
-                if (_isTaskbarTab)
-                {
-                    // [Fix] Taskbar sort fallback to Global SortIndex if TaskbarSortIndex is 0 (or equal)
-                    var items = _workingList
-                        .OrderBy(x => x.TaskbarSortIndex)
-                        .ThenBy(x => x.SortIndex)
-                        .ToList();
-
-                    if (_chkOnlyVisible.Checked)
-                        items = items.Where(x => x.VisibleInTaskbar).ToList();
-
-                    for (int i = items.Count - 1; i >= 0; i--)
-                    {
-                        var row = new MonitorItemRow(items[i], true);
-                        row.MoveUp += Row_MoveUp; row.MoveDown += Row_MoveDown;
-                        controlsToAdd.Add(row);
-                    }
-                }
-                else
-                {
                     var items = _workingList.OrderBy(x => x.SortIndex).ToList();
                     var groups = items.GroupBy(x => x.UIGroup);
                     
@@ -304,7 +179,6 @@ namespace LiteMonitor.src.UI.SettingsPage
                         var block = CreateGroupBlock(g.Key, g.ToList());
                         controlsToAdd.Add(block);
                     }
-                }
                 
                 _container.Controls.AddRange(controlsToAdd.ToArray());
 
@@ -374,8 +248,7 @@ namespace LiteMonitor.src.UI.SettingsPage
             _lblCol1.Text = LanguageManager.T("Menu.MonitorItem");
             _lblCol1.Location = new Point(MonitorLayout.X_COL1 + offset, y);
 
-            if (_isTaskbarTab) _lblCol2.Text = LanguageManager.T("Menu.short"); 
-            else _lblCol2.Text = LanguageManager.T("Menu.name");  
+            _lblCol2.Text = LanguageManager.T("Menu.name");
             _lblCol2.Location = new Point(MonitorLayout.X_COL2 + offset, y);
 
             _lblColUnit.Text = LanguageManager.T("Menu.Unit");
@@ -437,62 +310,12 @@ namespace LiteMonitor.src.UI.SettingsPage
             p.PerformLayout();
         }
 
-        private void SaveToWorkingList(bool? isFilteredOverride = null)
+        private void SaveToWorkingList()
         {
             if (_workingList == null) return;
 
             SyncUIToWorkingList();
 
-            if (_isTaskbarTab)
-            {
-                bool isFiltered = isFilteredOverride ?? _chkOnlyVisible.Checked;
-
-                if (isFiltered)
-                {
-                    var uiRows = _container.Controls.Cast<Control>().Reverse().OfType<MonitorItemRow>().ToList();
-                    var newVisibleList = uiRows.Select(r => r.Config).ToList();
-                    
-                    var fullList = _workingList.OrderBy(x => x.TaskbarSortIndex).ToList();
-                    var oldVisibleList = fullList.Where(x => newVisibleList.Contains(x)).ToList();
-
-                    var lcs = GetLCS(oldVisibleList, newVisibleList);
-                    var anchors = new HashSet<MonitorItemConfig>(lcs);
-
-                    var backbone = new List<MonitorItemConfig>();
-                    foreach (var item in fullList)
-                    {
-                        if (!newVisibleList.Contains(item) || anchors.Contains(item))
-                        {
-                            backbone.Add(item);
-                        }
-                    }
-
-                    int insertCursor = 0;
-                    foreach (var item in newVisibleList)
-                    {
-                        if (anchors.Contains(item))
-                        {
-                            int idx = backbone.IndexOf(item);
-                            if (idx >= 0) insertCursor = idx + 1;
-                        }
-                        else
-                        {
-                            if (insertCursor > backbone.Count) insertCursor = backbone.Count;
-                            backbone.Insert(insertCursor, item);
-                            insertCursor++;
-                        }
-                    }
-
-                    for (int i = 0; i < backbone.Count; i++) backbone[i].TaskbarSortIndex = i;
-                }
-                else
-                {
-                    var uiRows = _container.Controls.Cast<Control>().Reverse().OfType<MonitorItemRow>().ToList();
-                    for(int i=0; i<uiRows.Count; i++) uiRows[i].Config.TaskbarSortIndex = i;
-                }
-            }
-            else
-            {
                 int idx = 0;
                 var blocks = _container.Controls.Cast<Control>().Reverse().OfType<GroupBlock>();
                 foreach (var block in blocks)
@@ -507,7 +330,6 @@ namespace LiteMonitor.src.UI.SettingsPage
                     foreach (MonitorItemRow row in block.RowsPanel.Controls.Cast<Control>().Reverse())
                         row.Config.SortIndex = idx++;
                 }
-            }
         }
 
         public override void Save()
@@ -517,33 +339,9 @@ namespace LiteMonitor.src.UI.SettingsPage
             SaveToWorkingList();
             
             // Delegate logic to SettingsOperations
-            SettingsChanger.UpdateMonitorList(Config, _workingList, _chkLinkHorizontal.Checked);
+            SettingsChanger.UpdateMonitorList(Config, _workingList, false);
         }
 
-        private List<MonitorItemConfig> GetLCS(List<MonitorItemConfig> list1, List<MonitorItemConfig> list2)
-        {
-            if (list1.Count == list2.Count && list1.SequenceEqual(list2))
-                return new List<MonitorItemConfig>(list1);
-
-            int n = list1.Count; int m = list2.Count;
-            if (n == 0 || m == 0) return new List<MonitorItemConfig>();
-
-            int[,] dp = new int[n + 1, m + 1];
-            for (int i = 1; i <= n; i++) {
-                for (int j = 1; j <= m; j++) {
-                    if (list1[i - 1] == list2[j - 1]) dp[i, j] = dp[i - 1, j - 1] + 1;
-                    else dp[i, j] = Math.Max(dp[i - 1, j], dp[i, j - 1]);
-                }
-            }
-            var lcs = new List<MonitorItemConfig>();
-            int x = n, y = m;
-            while (x > 0 && y > 0) {
-                if (list1[x - 1] == list2[y - 1]) { lcs.Add(list1[x - 1]); x--; y--; }
-                else if (dp[x - 1, y] > dp[x, y - 1]) x--; else y--;
-            }
-            lcs.Reverse();
-            return lcs;
-        }
 
         private class GroupBlock : Panel
         {

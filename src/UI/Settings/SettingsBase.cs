@@ -91,16 +91,16 @@ namespace LiteMonitor.src.UI.SettingsPage
         {
             bool hideMain = chkHideMain != null ? chkHideMain.Checked : Config.HideMainForm;
             bool hideTray = chkHideTray != null ? chkHideTray.Checked : Config.HideTrayIcon;
-            bool showBar  = chkShowTaskbar != null ? chkShowTaskbar.Checked : Config.ShowTaskbar;
+            
 
-            if (hideMain && hideTray && !showBar)
+            if (hideMain && hideTray)
             {
-                MessageBox.Show("为了防止程序无法唤出，不能同时隐藏 [主界面]、[托盘图标] 和 [任务栏]。", 
+                MessageBox.Show("为了防止程序无法唤出，不能同时隐藏 [主界面] 和 [托盘图标]。", 
                                 "安全警告", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 
                 if (chkHideMain != null) chkHideMain.Checked = false;
                 if (chkHideTray != null) chkHideTray.Checked = false;
-                if (chkShowTaskbar != null) chkShowTaskbar.Checked = true;
+                
             }
         }
     }
