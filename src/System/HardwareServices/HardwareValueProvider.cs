@@ -423,15 +423,6 @@ namespace LiteMonitor.src.SystemServices
                         }
                         break;
 
-
-                    // 电池
-                    case "BAT.Percent":
-                    case "BAT.Power":
-                    case "BAT.Voltage":
-                    case "BAT.Current":
-                        result = BatteryService.GetBatteryValue(key, _manualSensorCache);
-                        break;
-
                     // 默认分支：处理模糊匹配 (StartsWith/Contains)
                     default:
                         if (key.StartsWith("NET"))

@@ -28,10 +28,6 @@ namespace LiteMonitor.src.Core.Actions
                 "LastAutoNetwork", "LastAutoDisk",
                 "ScreenDevice", "MaxLimitTipShown",
                 
-                // 流量统计 (累加值)
-                "TotalUpload", "TotalDownload",
-                "SessionUploadBytes", "SessionDownloadBytes",
-                
                 // 时间戳
                 "LastAutoSaveTime", "LastAlertTime"
             };

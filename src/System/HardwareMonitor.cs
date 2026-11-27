@@ -90,7 +90,7 @@ namespace LiteMonitor.src.SystemServices
 
             // 2. 初始化服务
             _sensorMap = new SensorMap();
-            _networkManager = new NetworkManager(_perfCounterManager);
+            _networkManager = new NetworkManager();
             _diskManager = new DiskManager();
             _driverInstaller = new DriverInstaller(cfg, ReloadComputerSafe, ReleaseComputerForDriverInstall);
 
@@ -118,7 +118,6 @@ namespace LiteMonitor.src.SystemServices
             return _isOpening ? _valueProvider.GetStartupValue(key) : _valueProvider.GetValue(key);
         }
 
-        public string GetNetworkIP() => _networkManager.GetCurrentIP();
 
         // ★★★ 新增：允许主程序手动触发驱动检查 (用于解决启动弹窗冲突) ★★★
         public Task SmartCheckDriver() => _driverInstaller.SmartCheckDriver();
@@ -213,7 +212,6 @@ namespace LiteMonitor.src.SystemServices
                         }
 
                         if (hw.HardwareType == HardwareType.Memory && requirements.NeedMem) { hw.Update(); continue; }
-                        if (hw.HardwareType == HardwareType.Battery && requirements.NeedBat) { hw.Update(); continue; }
 
                         if (hw.HardwareType == HardwareType.Network && requirements.NeedNet)
                         {
@@ -319,7 +317,6 @@ namespace LiteMonitor.src.SystemServices
                         // 这里继续加锁只会让设置页等硬件树稳定，不会拖住 CPU/MEM/DISK 首屏数据。
                         _computer.Open();
                         WarmUpMotherboardSensors();
-                        WarmUpBatterySensors();
 
                         // 仅在启用 GPU 监控或网页服务时预热显卡，确保延迟出现的传感器能进入映射。
                         _sensorMap.Rebuild(_computer, _cfg);
@@ -379,20 +376,6 @@ namespace LiteMonitor.src.SystemServices
             }
         }
 
-        private void WarmUpBatterySensors()
-        {
-            // 电池传感器在新版硬件库中可能需要先 Update 才会稳定暴露数值。
-            // 只预热 Battery，避免恢复启动时全硬件 Update 带来的多显卡/磁盘卡顿。
-            foreach (var hw in _computer.Hardware)
-            {
-                if (hw.HardwareType == HardwareType.Battery)
-                {
-                    try { hw.Update(); }
-                    catch { }
-                }
-            }
-        }
-
         private double UpdateTiming()
         {
             // 1. 统一心跳计数 (假设 UpdateAll 约 1秒调用一次)
@@ -418,7 +401,7 @@ namespace LiteMonitor.src.SystemServices
             return timeDelta;
         }
 
-        private (bool ForceAll, bool NeedCpu, bool NeedGpu, bool NeedMem, bool NeedNet, bool NeedDisk, bool NeedBat, bool NeedMobo, double TimeDelta) CheckUpdateRequirements()
+        private (bool ForceAll, bool NeedCpu, bool NeedGpu, bool NeedMem, bool NeedNet, bool NeedDisk, bool NeedMobo, double TimeDelta) CheckUpdateRequirements()
         {
             // === [优化开始] 精细化判断更新需求 ===
         
@@ -439,10 +422,8 @@ namespace LiteMonitor.src.SystemServices
             bool needMem = forceAll || (_cfg.IsAnyEnabled("MEM") && !useCounter);
             
             // 5. 网络: 保持不变
-            bool needNet = forceAll || _cfg.IsAnyEnabled("NET") || _cfg.IsAnyEnabled("DATA");
+            bool needNet = forceAll || _cfg.IsAnyEnabled("NET");
             
-            // 7. 电池: 只有在开启时才更新
-            bool needBat = forceAll || _cfg.IsAnyEnabled("BAT");
 
             // 6. ★★★ [优化 2] 磁盘: 智能判断 ★★★
             // 只有当 (没开计数器 OR 指定了特定盘 OR 需要看温度) 时，才需要 LHM 介入
@@ -458,7 +439,7 @@ namespace LiteMonitor.src.SystemServices
                 _cfg.IsAnyEnabled("CPU.Pump") ||
                 _cfg.IsAnyEnabled("CASE.Fan");
             
-            return (forceAll, needCpu, needGpu, needMem, needNet, needDisk, needBat, needMobo, 0);
+            return (forceAll, needCpu, needGpu, needMem, needNet, needDisk, needMobo, 0);
         }
 
         private void ReloadComputerSafe()
@@ -493,7 +474,6 @@ namespace LiteMonitor.src.SystemServices
                     
                     _computer.Open();
                     WarmUpMotherboardSensors();
-                    WarmUpBatterySensors();
 
                     DisableSensorHistory();
 
