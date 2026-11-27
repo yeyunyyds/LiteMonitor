@@ -142,6 +142,7 @@ namespace LiteMonitor
             try
             {
                 await Task.Run(() => _mon.UpdateAll());
+                InfoService.Instance.Update();
 
                 // ① 更新竖屏 items
                 // ② 更新横版 / 任务栏 (清理了冗余代码)
@@ -173,7 +174,6 @@ namespace LiteMonitor
  
 
                 // 驱动 DashboardService 更新
-                InfoService.Instance.Update();
 
                 // [优化] 在数据更新后检查布局签名 (每秒一次)
                 // 只有当充电状态等导致样本变化时，才标记 Dirty

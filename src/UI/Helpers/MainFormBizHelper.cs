@@ -204,7 +204,7 @@ namespace LiteMonitor.src.UI.Helpers
             {
                 case 1: OpenTaskManager(); break;
                 case 2: OpenSettings(); break;
-                case 0: default: OpenSettings(); break;
+                case 0: default: break;
             }
         }
 

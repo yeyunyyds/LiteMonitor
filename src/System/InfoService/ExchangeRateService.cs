@@ -29,7 +29,9 @@ namespace LiteMonitor.src.SystemServices.InfoService
             {
                 var json = await _http.GetStringAsync(Url).ConfigureAwait(false);
                 using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("rates", out var rates) &&
+                if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                    doc.RootElement.TryGetProperty("rates", out var rates) &&
+                    rates.ValueKind == JsonValueKind.Object &&
                     rates.TryGetProperty("CNY", out var rate) &&
                     rate.ValueKind == JsonValueKind.Number &&
                     rate.TryGetDecimal(out var number) && number > 0)
