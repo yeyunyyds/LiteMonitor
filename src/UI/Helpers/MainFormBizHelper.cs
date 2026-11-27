@@ -308,7 +308,6 @@ namespace LiteMonitor.src.UI.Helpers
             {
                 case 1: OpenTaskManager(); break;
                 case 2: OpenSettings(); break;
-                case 5: WebActions.OpenWebMonitor(_cfg); break;
                 case 0: default: ToggleLayoutMode(); break;
             }
         }

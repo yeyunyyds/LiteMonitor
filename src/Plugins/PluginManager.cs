@@ -7,7 +7,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using LiteMonitor;
 using LiteMonitor.src.Core;
-using LiteMonitor.src.WebServer;
 using LiteMonitor.src.SystemServices.InfoService;
 
 namespace LiteMonitor.src.Plugins
@@ -307,8 +306,6 @@ namespace LiteMonitor.src.Plugins
             var settings = Settings.Load();
             if (settings?.MonitorItems == null) return false;
 
-            // 1. Web Server Check
-            if (LiteWebServer.Instance != null && LiteWebServer.Instance.IsRunning) return true;
 
             // 2. Monitor Items Visibility Check
             string prefix = PluginConstants.DASH_PREFIX + instanceId + ".";

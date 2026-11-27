@@ -141,9 +141,6 @@ namespace LiteMonitor.src.UI.SettingsPage
                 LanguageManager.T("Menu.ActionToggleVisible"),
                 LanguageManager.T("Menu.ActionTaskMgr"), 
                 LanguageManager.T("Menu.ActionSettings"),
-                LanguageManager.T("Menu.ActionTrafficHistory"),
-                LanguageManager.T("Menu.CleanMemory"),
-                LanguageManager.T("Menu.OpenWeb")
             };
             group.AddComboIndex(this, "Menu.DoubleClickAction", actions,
                 () => Config?.TaskbarDoubleClickAction ?? 0,

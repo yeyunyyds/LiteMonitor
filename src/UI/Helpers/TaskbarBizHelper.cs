@@ -255,9 +255,6 @@ namespace LiteMonitor.src.UI.Helpers
                     foreach (Form f in Application.OpenForms) { if (f is SettingsForm) { f.Activate(); return; } }
                     new SettingsForm(_cfg, ui, mainForm).Show(); 
                     break;
-                case 5:
-                    Core.Actions.WebActions.OpenWebMonitor(_cfg);
-                    break;
                 case 0: 
                 default:
                     if (mainForm.Visible) mainForm.HideMainWindow(); else mainForm.ShowMainWindow();
