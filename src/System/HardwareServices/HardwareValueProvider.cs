@@ -193,7 +193,7 @@ namespace LiteMonitor.src.SystemServices
             {
                 _tickCache.Clear();
 
-                bool gpuChanged = _lastPrefGpu != (_cfg.PreferredGpu ?? "");
+                bool gpuChanged = !string.Equals(_sensorMap.MappedGpuConfig, _cfg.PreferredGpu ?? "", StringComparison.OrdinalIgnoreCase);
                 if (gpuChanged)
                 {
                     _sensorMap.Rebuild(_computer, _cfg);
@@ -552,7 +552,15 @@ namespace LiteMonitor.src.SystemServices
         // Called under HardwareMonitor's existing sampling lock after the hardware update.
         public void UpdateGpuLoad()
         {
+            string config = _sensorMap.MappedGpuConfig;
+            bool enabled = _cfg.IsAnyEnabled("GPU.Load");
             var gpu = _sensorMap.CachedGpu;
+            // A saved explicit adapter that no longer exists must not display a different GPU.
+            if (!enabled || (!string.IsNullOrWhiteSpace(config) && !_sensorMap.HasExplicitGpuSelection))
+            {
+                _gpuLoad.Update(null, _computer, config, enabled, null);
+                return;
+            }
             _manualSensorCache.TryGetValue("GPU.Load", out var fallback);
             if (gpu != null && (fallback == null || !ReferenceEquals(fallback.Hardware, gpu)))
             {
@@ -560,7 +568,7 @@ namespace LiteMonitor.src.SystemServices
                     !x.Name.Contains("D3D", StringComparison.OrdinalIgnoreCase))
                     ?? gpu.Sensors.FirstOrDefault(x => SensorMatcher.Match(gpu, x) == "GPU.Load");
             }
-            _gpuLoad.Update(gpu, _computer, _cfg.PreferredGpu, _cfg.IsAnyEnabled("GPU.Load"), fallback);
+            _gpuLoad.Update(gpu, _computer, config, enabled, fallback);
         }
 
         public string DescribeGpuLoad() => _gpuLoad.Describe(_cfg.PreferredGpu);

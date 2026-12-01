@@ -50,6 +50,9 @@ namespace LiteMonitor.src.SystemServices
             if (!enabled || gpu == null)
             {
                 if (_gpu != null || _query != IntPtr.Zero) Reset();
+                Volatile.Write(ref _reading, enabled
+                    ? new Reading(config ?? "", "未找到选定显卡", null, "不可用")
+                    : null);
                 return;
             }
             if (!ReferenceEquals(gpu, _gpu))

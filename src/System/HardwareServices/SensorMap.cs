@@ -30,6 +30,7 @@ namespace LiteMonitor.src.SystemServices
         public IHardware? CachedGpu { get; private set; }
         // 只有配置实际匹配到唯一显卡时才启用严格单卡刷新。
         public bool HasExplicitGpuSelection { get; private set; }
+        public string MappedGpuConfig { get; private set; } = "";
         // ★★★ [新增] 缓存总线传感器 (用于 Zen 5 频率修正) ★★★
         public ISensor? CpuBusSpeedSensor { get; private set; }
 
@@ -62,6 +63,7 @@ namespace LiteMonitor.src.SystemServices
                 CpuCoreCache.Clear();
                 CachedGpu = null;
                 HasExplicitGpuSelection = false;
+                MappedGpuConfig = "";
                 CpuBusSpeedSensor = null;
                 // _lastSensorFingerprint = 0; // 已移除
             }
@@ -313,6 +315,7 @@ namespace LiteMonitor.src.SystemServices
                 CpuCoreCache = newCpuCache;
                 CachedGpu = newGpu;
                 HasExplicitGpuSelection = selectedGpu != null;
+                MappedGpuConfig = preferredGpu;
                 CpuBusSpeedSensor = newBusSensor; // ★ 更新 Bus Sensor 缓存
                 
                 _lastMapBuild = DateTime.Now;
