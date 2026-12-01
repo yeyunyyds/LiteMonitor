@@ -113,6 +113,8 @@ namespace LiteMonitor.src.SystemServices
 
         #region Public Methods
 
+        public string DescribeGpuLoad() => _valueProvider.DescribeGpuLoad();
+
         public float? Get(string key)
         {
             return _isOpening ? _valueProvider.GetStartupValue(key) : _valueProvider.GetValue(key);
@@ -243,6 +245,7 @@ namespace LiteMonitor.src.SystemServices
                     {
                         RepairGpuSensorMap();
                     }
+                    _valueProvider.UpdateGpuLoad();
                 }
                 
                 // 任务错峰执行 (调用 SystemOptimizer)

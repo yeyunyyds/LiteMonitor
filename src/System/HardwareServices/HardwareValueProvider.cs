@@ -21,6 +21,7 @@ namespace LiteMonitor.src.SystemServices
         // 子服务与处理器
         private readonly PerformanceCounterManager _perfManager;
         private readonly ComponentProcessor _componentProcessor;
+        private readonly WindowsGpuLoad _gpuLoad = new();
 
         // Tick 级智能缓存 (防止同帧重复计算)
         private readonly Dictionary<string, float> _tickCache = new();
@@ -176,6 +177,7 @@ namespace LiteMonitor.src.SystemServices
         {
             lock (_lock)
             {
+                _gpuLoad.Reset();
                 _manualSensorCache.Clear();
                 _tickCache.Clear();
                 _componentProcessor.ClearCache();
@@ -217,6 +219,7 @@ namespace LiteMonitor.src.SystemServices
         // ===========================================================
         public float? GetStartupValue(string key)
         {
+            if (key == "GPU.Load") return _gpuLoad.Read(_cfg.PreferredGpu);
             if (_lastValidMap.TryGetValue(key, out float lastVal)) return lastVal;
 
             bool useCounter = _cfg.UseWinPerCounters && _perfManager.IsInitialized;
@@ -256,6 +259,7 @@ namespace LiteMonitor.src.SystemServices
 
         public float? GetValue(string key)
         {
+            if (key == "GPU.Load") return _gpuLoad.Read(_cfg.PreferredGpu);
             // ★★★ [优化] 使用 TryEnter 避免 UI 线程因后台重载而卡死 ★★★
             // 如果 10ms 内拿不到锁（说明正在重载硬件），直接返回 null
             bool lockTaken = false;
@@ -545,8 +549,25 @@ namespace LiteMonitor.src.SystemServices
                 : null;
         }
 
+        // Called under HardwareMonitor's existing sampling lock after the hardware update.
+        public void UpdateGpuLoad()
+        {
+            var gpu = _sensorMap.CachedGpu;
+            _manualSensorCache.TryGetValue("GPU.Load", out var fallback);
+            if (gpu != null && (fallback == null || !ReferenceEquals(fallback.Hardware, gpu)))
+            {
+                fallback = gpu.Sensors.FirstOrDefault(x => SensorMatcher.Match(gpu, x) == "GPU.Load" &&
+                    !x.Name.Contains("D3D", StringComparison.OrdinalIgnoreCase))
+                    ?? gpu.Sensors.FirstOrDefault(x => SensorMatcher.Match(gpu, x) == "GPU.Load");
+            }
+            _gpuLoad.Update(gpu, _computer, _cfg.PreferredGpu, _cfg.IsAnyEnabled("GPU.Load"), fallback);
+        }
+
+        public string DescribeGpuLoad() => _gpuLoad.Describe(_cfg.PreferredGpu);
+
         public void Dispose()
         {
+            lock (_lock) _gpuLoad.Dispose();
         }
     }
 }

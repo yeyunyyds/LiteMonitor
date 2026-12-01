@@ -101,6 +101,15 @@ namespace LiteMonitor
 
         public string GetFormattedText(bool isHorizontal)
         {
+            if (Key == "GPU.Load" && !Value.HasValue)
+            {
+                CachedColorState = 0;
+                CachedPercent = 0;
+                CachedValueText = "--";
+                CachedUnitText = "";
+                _cachedDisplayValue = -99999f;
+                return "--";
+            }
             // [Debug & Fix] 1. Always update color state for Plugin Items FIRST
             if (_dashColorKey != null) // Use cached check
             {
@@ -228,6 +237,8 @@ namespace LiteMonitor
         {
             if (!Value.HasValue) return;
             float target = Value.Value;
+            // Show the current WDDM sample, not a second exponential average.
+            if (Key == "GPU.Load") { DisplayValue = target; return; }
             float diff = Math.Abs(target - DisplayValue);
             
             // ★★★ [Fix] 核心修复：微小差异直接吸附，而不是跳过 ★★★

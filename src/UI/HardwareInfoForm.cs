@@ -96,6 +96,7 @@ namespace LiteMonitor.src.UI
         private void UpdateVisibleNodesSmart()
         {
             if (!this.Visible || _tree.IsDisposed) return;
+            this.Text = "LiteMonitor - 系统硬件详情 | " + (HardwareMonitor.Instance?.DescribeGpuLoad() ?? "GPU 负载：等待采样");
             TreeNode node = _tree.TopNode;
             while (node != null)
             {
